@@ -4,10 +4,10 @@ This document outlines the phased development plan for the Top-Down 3D Endless S
 
 ## Phase 1: Core Mechanics & Prototyping
 
-*   [ ] **Step 1.1: Project Setup & Basic Scene**
-    *   [ ] Initialize Three.js project
-    *   [ ] Set up a basic scene with a camera and lighting
-    *   [ ] Implement basic camera controls (top-down view, player centered)
+*   [x] **Step 1.1: Project Setup & Basic Scene**
+    *   [x] Initialize Three.js project
+    *   [x] Set up a basic scene with a camera and lighting
+    *   [x] Implement basic camera controls (top-down view, player centered)
 *   [ ] **Step 1.2: Player Implementation**
     *   [ ] Create player character model (placeholder is fine)
     *   [ ] Implement player movement (keyboard controls)
