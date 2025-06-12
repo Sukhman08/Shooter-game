@@ -89,7 +89,7 @@ function init() {
     scene.background = new THREE.Color(0x333333);
 
     // Camera
-    aspectRatio = window.innerWidth / window.innerHeight;
+    aspectRatio = window.innerWidth / window.innerHeight; // Define aspectRatio here
     frustumSize = 20;
     camera = new THREE.OrthographicCamera(
         frustumSize * aspectRatio / -2,
@@ -119,11 +119,11 @@ function init() {
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
 
-        // Update plane geometry on resize to match camera view
         const groundPlane = scene.getObjectByName("groundPlane");
         if (groundPlane) {
-            groundPlane.geometry.dispose(); // Dispose old geometry
-            groundPlane.geometry = new THREE.PlaneGeometry(frustumSize * newAspectRatio, frustumSize);
+            groundPlane.geometry.dispose();
+            // Use newAspectRatio for the plane geometry update
+            groundPlane.geometry = new THREE.PlaneGeometry(frustumSize * newAspectRatio * 2, frustumSize * 2);
         }
     });
 
@@ -150,17 +150,35 @@ function init() {
     cube.position.set(5, 1, 0);
     scene.add(cube);
 
-    // Simple ground plane
-    const currentAspectRatio = window.innerWidth / window.innerHeight;
-    const planeGeometry = new THREE.PlaneGeometry(frustumSize * currentAspectRatio, frustumSize);
-    const planeMaterial = new THREE.MeshStandardMaterial({ color: 0x555555, side: THREE.DoubleSide });
-    const plane = new THREE.Mesh(planeGeometry, planeMaterial);
-    plane.name = "groundPlane"; // Name it for easy access on resize
-    plane.rotation.x = -Math.PI / 2;
-    plane.position.y = 0;
-    scene.add(plane);
+    // Textured Ground Plane
+    const planeGeometry = new THREE.PlaneGeometry(frustumSize * aspectRatio * 2, frustumSize * 2); // Made it larger
 
-    console.log('Three.js project initialized. Player movement with on-screen controls ready.');
+    const planeMaterial = new THREE.MeshStandardMaterial({
+        side: THREE.DoubleSide
+    });
+    planeMaterial.color.set(0xcccccc); // Default color
+
+    const textureLoader = new THREE.TextureLoader();
+    textureLoader.load('assets/ground.png', (texture) => {
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(10, 10);
+        planeMaterial.map = texture;
+        planeMaterial.needsUpdate = true;
+        console.log('Ground texture loaded and applied.');
+    }, undefined, (error) => {
+        console.error('An error occurred loading the ground texture:', error);
+        planeMaterial.color.set(0x555555); // Fallback color
+        planeMaterial.needsUpdate = true;
+    });
+
+    let groundPlane = new THREE.Mesh(planeGeometry, planeMaterial);
+    groundPlane.name = "groundPlane"; // Name it for resize logic
+    groundPlane.rotation.x = -Math.PI / 2;
+    groundPlane.position.y = 0;
+    scene.add(groundPlane);
+
+    console.log('Three.js project initialized with textured ground. Player movement with on-screen controls ready.');
 }
 
 // Game Loop
