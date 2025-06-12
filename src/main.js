@@ -48,11 +48,24 @@ directionalLight.position.set(10, 20, 5); // Position the light
 directionalLight.castShadow = true; // Enable shadow casting (optional for now)
 scene.add(directionalLight);
 
-// Placeholder object (e.g., a cube)
+// Player Character Placeholder
+const playerGeometry = new THREE.CylinderGeometry(0.8, 0.8, 2, 16); // Radius top, radius bottom, height, radial segments
+const playerMaterial = new THREE.MeshStandardMaterial({ color: 0x0000ff }); // Blue color
+const player = new THREE.Mesh(playerGeometry, playerMaterial);
+player.position.set(0, 1, 0); // Centered, standing on the ground plane (y=1 because height is 2)
+scene.add(player);
+
+// Make player accessible for future manipulations (e.g. movement)
+// For now, we can just ensure it's in the scope if we modify this file later,
+// or explicitly attach to window for very simple global access during early dev if needed:
+// window.player = player;
+// However, for cleaner code, we'll manage it within this module scope first.
+
+// Test object (green cube)
 const geometry = new THREE.BoxGeometry(2, 2, 2);
 const material = new THREE.MeshStandardMaterial({ color: 0x00ff00 }); // Green cube
 const cube = new THREE.Mesh(geometry, material);
-cube.position.set(0, 1, 0); // Position it on the 'ground'
+cube.position.set(5, 1, 0); // Position it on the 'ground', moved to the side
 scene.add(cube);
 
 // Simple ground plane
@@ -71,6 +84,10 @@ function animate() {
     // Example: Rotate the cube
     cube.rotation.x += 0.01;
     cube.rotation.y += 0.01;
+
+    if (player) { // Ensure player is defined
+        player.rotation.y += 0.005; // Rotate player slower for distinction
+    }
 
     renderer.render(scene, camera);
 }
