@@ -13,7 +13,7 @@ This document outlines the phased development plan for the Top-Down 3D Endless S
 *   [ ] **Step 1.2: Player Implementation**
     *   **Step Outcome:** Player character can move on the screen and auto-fire projectiles.
     *   [x] Create player character model (placeholder is fine)
-    *   [ ] Implement player movement (keyboard controls)
+    *   [x] Implement player movement (keyboard controls)
     *   [ ] Implement player weapon and auto-firing mechanism
     *   [ ] Basic projectile implementation (visuals and collision)
 *   [ ] **Step 1.3: Enemy Implementation (Basic)**
