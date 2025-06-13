@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import nipplejs from 'nipplejs';
+import * as nipplejsModule from 'nipplejs'; // Step 2: Changed import
 
 // Global variable declarations
 let scene, camera, renderer, player, groundPlane;
@@ -15,10 +15,10 @@ class InputHandler {
         this.keys = {};
         this.joystick = {
             active: false,
-            angleDegree: 0, // Store degrees from nipplejs if needed for other purposes
+            angleDegree: 0,
             distance: 0,
-            dirX: null, // 'left', 'right'
-            dirY: null  // 'up', 'down'
+            dirX: null,
+            dirY: null
         };
         window.addEventListener('keydown', (e) => this.onKeyDown(e));
         window.addEventListener('keyup', (e) => this.onKeyUp(e));
@@ -38,11 +38,9 @@ class InputHandler {
             this.joystick.dirX = directionObj.x;
             this.joystick.dirY = directionObj.y;
         } else {
-            // Joystick ended or no direction data
-            this.joystick.active = false; // Ensure active is false
+            this.joystick.active = false;
             this.joystick.dirX = null;
             this.joystick.dirY = null;
-            // Explicitly reset movement keys
             this.simulateKeyUp('w');
             this.simulateKeyUp('s');
             this.simulateKeyUp('a');
@@ -51,14 +49,13 @@ class InputHandler {
     }
 
     processJoystickInput() {
-        // Always reset keys at the start of processing joystick input for this frame
         this.simulateKeyUp('w');
         this.simulateKeyUp('s');
         this.simulateKeyUp('a');
         this.simulateKeyUp('d');
 
         if (!this.joystick.active) {
-            return; // Nothing to do if joystick is not active
+            return;
         }
 
         if (this.joystick.dirY === 'up') {
@@ -79,7 +76,8 @@ const inputHandler = new InputHandler();
 // Initialize NippleJS Joystick
 const joystickContainer = document.getElementById('joystick-container');
 if (joystickContainer) {
-    const joystickManager = nipplejs.create({
+    // Step 4: Changed nipplejs.create to nipplejsModule.create
+    const joystickManager = nipplejsModule.create({
         zone: joystickContainer,
         mode: 'static',
         position: { left: '50%', top: '50%' },
@@ -89,9 +87,7 @@ if (joystickContainer) {
         fadeTime: 250
     });
 
-    // Pass data.direction directly
     joystickManager.on('start move dir plain', (evt, data) => {
-        // data.direction will contain x and y ('left'/'right', 'up'/'down') if available
         inputHandler.updateJoystick(true, data.angle?.degree, data.distance, data.direction);
     });
     joystickManager.on('end', (evt, data) => {
@@ -176,7 +172,7 @@ function animate() {
     const deltaTime = (currentTime - lastFrameTime) / 1000;
     lastFrameTime = currentTime;
 
-    inputHandler.processJoystickInput(); // Renamed and called
+    inputHandler.processJoystickInput();
 
     if (player && groundPlane) {
         player.velocityY -= GRAVITY * deltaTime;
