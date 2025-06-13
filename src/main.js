@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import * as nipplejsModule from 'nipplejs'; // Step 2: Changed import
+import * as nipplejsModule from 'nipplejs';
 
 // Global variable declarations
 let scene, camera, renderer, player, groundPlane;
@@ -76,8 +76,8 @@ const inputHandler = new InputHandler();
 // Initialize NippleJS Joystick
 const joystickContainer = document.getElementById('joystick-container');
 if (joystickContainer) {
-    // Step 4: Changed nipplejs.create to nipplejsModule.create
-    const joystickManager = nipplejsModule.create({
+    // Changed nipplejsModule.create to nipplejsModule.default.create
+    const joystickManager = nipplejsModule.default.create({
         zone: joystickContainer,
         mode: 'static',
         position: { left: '50%', top: '50%' },
