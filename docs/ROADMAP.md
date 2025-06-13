@@ -9,13 +9,14 @@ This document outlines the phased development plan for the Top-Down 3D Endless S
     *   **Step Outcome:** A running Three.js application displaying a basic 3D scene with camera and lighting, viewable in a browser.
     *   [x] Initialize Three.js project
     *   [x] Set up a basic scene with a camera and lighting
-    *   [x] Implement basic camera controls (top-down view, player centered)
+    *   [x] Implement basic camera controls (top-down view, player centered) - *Updated in Step 1.2 to Perspective Camera*
 *   [ ] **Step 1.2: Player Implementation**
-    *   **Step Outcome:** Player character can move on the screen and auto-fire projectiles.
+    *   **Step Outcome:** Player character can move on the screen using keyboard or joystick. Camera follows player in a 3D perspective view. Auto-fire mechanism and projectiles are pending.
     *   [x] Create player character model (placeholder is fine)
-    *   [x] Implement player movement (keyboard controls)
+    *   [x] Implement player movement (keyboard controls) - *On-screen buttons replaced by Joystick in sub-step below*
     *   [ ] Implement player weapon and auto-firing mechanism
     *   [ ] Basic projectile implementation (visuals and collision)
+    *   [x] Implement 3D Perspective Camera, Player Follow & Virtual Joystick Controls
 *   [ ] **Step 1.3: Enemy Implementation (Basic)**
     *   **Step Outcome:** A basic enemy unit can spawn, move towards the player, and perform a melee attack.
     *   [ ] Create basic enemy model (placeholder)
