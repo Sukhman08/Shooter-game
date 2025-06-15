@@ -9,6 +9,21 @@ const GRAVITY = 20;
 const PLAYER_HEIGHT = 2; // Height of the player cube
 const cameraOffset = new THREE.Vector3(0, 12, 8); // Offset from player
 
+// Projectile Constants and Arrays
+const PROJECTILE_SPEED = 20;
+const PROJECTILE_RADIUS = 0.2;
+const PROJECTILE_COLOR = 0xffff00; // Yellow
+const MAX_PROJECTILES = 20;
+
+let projectiles = [];
+let projectilePool = [];
+let projectileGeometry, projectileMaterial;
+
+// Player Firing Rate Variables
+const PLAYER_FIRE_RATE = 0.25; // Seconds between shots (4 shots per second)
+let playerLastShotTime = 0;    // Time since player last fired
+
+
 // Input Handler Class
 class InputHandler {
     constructor() {
@@ -73,10 +88,59 @@ class InputHandler {
 }
 const inputHandler = new InputHandler();
 
+// Projectile Pooling Functions
+function getProjectile() {
+    let projectile;
+    if (projectilePool.length > 0) {
+        projectile = projectilePool.pop();
+        projectile.visible = true;
+    } else {
+        if (!projectileGeometry || !projectileMaterial) {
+            console.error("Projectile geometry or material not initialized!");
+            return null;
+        }
+        projectile = new THREE.Mesh(projectileGeometry, projectileMaterial);
+    }
+    return projectile;
+}
+
+function returnProjectile(projectile) {
+    if (!projectile) return;
+    projectile.visible = false;
+    if (projectile.parent) {
+        scene.remove(projectile);
+    }
+
+    const index = projectiles.indexOf(projectile);
+    if (index > -1) {
+        projectiles.splice(index, 1);
+    }
+
+    if (projectilePool.length < MAX_PROJECTILES) {
+        projectilePool.push(projectile);
+    } else {
+        if (projectile.geometry) projectile.geometry.dispose();
+    }
+}
+
+// Projectile Firing Logic
+function fireProjectile() {
+    if (!player) return;
+
+    const projectile = getProjectile();
+    if (!projectile) return;
+
+    projectile.position.copy(player.position);
+    projectile.velocity = new THREE.Vector3(0, 0, -PROJECTILE_SPEED);
+
+    scene.add(projectile);
+    projectiles.push(projectile);
+}
+
+
 // Initialize NippleJS Joystick
 const joystickContainer = document.getElementById('joystick-container');
 if (joystickContainer) {
-    // Changed to use window.nipplejs
     const joystickManager = window.nipplejs.create({
         zone: joystickContainer,
         mode: 'static',
@@ -102,6 +166,15 @@ if (joystickContainer) {
 function init() {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x333333);
+
+    projectileGeometry = new THREE.SphereGeometry(PROJECTILE_RADIUS, 8, 8);
+    projectileMaterial = new THREE.MeshBasicMaterial({ color: PROJECTILE_COLOR });
+
+    for (let i = 0; i < MAX_PROJECTILES / 2; i++) {
+        let p = new THREE.Mesh(projectileGeometry, projectileMaterial);
+        p.visible = false;
+        projectilePool.push(p);
+    }
 
     const FOV = 75;
     const aspectRatio = window.innerWidth / window.innerHeight;
@@ -161,7 +234,7 @@ function init() {
     groundPlane.position.y = 0;
     scene.add(groundPlane);
 
-    console.log('NippleJS joystick initialized and input handler refined.');
+    console.log('Projectile system base initialized.');
 }
 
 // Game Loop
@@ -174,7 +247,9 @@ function animate() {
 
     inputHandler.processJoystickInput();
 
+    // Player related logic
     if (player && groundPlane) {
+        // Gravity
         player.velocityY -= GRAVITY * deltaTime;
         player.position.y += player.velocityY * deltaTime;
         if (player.position.y - PLAYER_HEIGHT / 2 < groundPlane.position.y) {
@@ -182,6 +257,7 @@ function animate() {
             player.velocityY = 0;
         }
 
+        // Player Movement (X/Z)
         let moveX = 0;
         let moveZ = 0;
         if (inputHandler.isKeyPressed('w') || inputHandler.isKeyPressed('arrowup')) moveZ -= 1;
@@ -194,8 +270,42 @@ function animate() {
             player.position.x += moveVector.x * PLAYER_MOVEMENT_SPEED * deltaTime;
             player.position.z += moveVector.y * PLAYER_MOVEMENT_SPEED * deltaTime;
         }
+
+        // Auto-Firing Logic
+        playerLastShotTime += deltaTime;
+        if (playerLastShotTime >= PLAYER_FIRE_RATE) {
+            fireProjectile();
+            playerLastShotTime = 0;
+        }
     }
 
+    // --- Projectile Movement & Lifetime ---
+    // Iterate backwards for safe removal from array while iterating
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+        const projectile = projectiles[i];
+
+        // Check if projectile or projectile.velocity is undefined before accessing properties
+        if (!projectile || !projectile.velocity) {
+            // console.warn("Skipping undefined projectile or projectile with no velocity at index:", i);
+            // Optionally remove it here if it's problematic:
+            // returnProjectile(projectile);
+            continue; // Skip to next projectile
+        }
+
+        // Update position based on velocity
+        projectile.position.x += projectile.velocity.x * deltaTime;
+        projectile.position.y += projectile.velocity.y * deltaTime;
+        projectile.position.z += projectile.velocity.z * deltaTime;
+
+        // Check for out of bounds (simple distance check from origin for now)
+        const maxDistance = 50; // Example maximum distance from origin
+        if (projectile.position.length() > maxDistance) {
+            returnProjectile(projectile); // Remove from scene, return to pool
+        }
+    }
+    // --- End Projectile Movement & Lifetime ---
+
+    // Camera Following Logic
     if (player && camera) {
         const targetCameraPosition = player.position.clone().add(cameraOffset);
         camera.position.copy(targetCameraPosition);
