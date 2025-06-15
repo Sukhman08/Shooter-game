@@ -27,13 +27,14 @@ A top-down 3D shooter where the player, positioned at the center of the camera, 
 
 *   **Objective**: Create the illusion of an infinite playing area.
 *   **Mechanism**:
-    *   **Chunk-based System**: The map is divided into chunks or tiles.
-    *   **Dynamic Loading/Unloading**: As the player moves, new chunks are generated/loaded in the direction of movement, while chunks far behind are unloaded to save resources.
-    *   **Procedural Generation**: Content within chunks (e.g., minor obstacles, decorative elements, item spawn points) can be procedurally generated to provide variety.
-    *   **Seamless Transitions**: Ensure smooth transitions between chunks.
+    *   **Chosen Strategy (Long-Term)**: A **Chunk-based System** will be implemented. The map will be divided into discrete chunks or tiles.
+    *   **Dynamic Loading/Unloading**: As the player moves, new chunks will be procedurally generated and loaded in the direction of movement, while chunks far from the player will be unloaded to manage performance and resources.
+    *   **Procedural Content**: Content within chunks (e.g., minor obstacles, decorative elements, item spawn points, enemy spawn configurations) will be procedurally generated to ensure variety and endless replayability.
+    *   **Seamless Transitions**: Efforts will be made to ensure smooth visual and logical transitions between adjacent chunks.
+    *   **Phase 1 Implementation (Basic Map)**: For the initial prototyping phase (Phase 1), the game utilizes a single, large, fixed-size ground plane (e.g., 100x100 units) to serve as the playable area. This represents a very large "central chunk" and allows testing of core mechanics before implementing the full dynamic chunk system in Phase 2 (Advanced Map Generation). Boundary checks confine the player and entities to this area.
 *   **Environment**:
-    *   Initial theme can be simple (e.g., open ground, abstract patterns).
-    *   Can be expanded later with different biomes or visual styles for chunks.
+    *   Initial theme can be simple (e.g., open ground, abstract patterns, or a single repeating texture on the ground plane).
+    *   Can be expanded later with different biomes or visual styles for generated chunks.
 
 ## 4. Enemies
 

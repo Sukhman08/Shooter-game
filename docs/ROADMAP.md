@@ -23,10 +23,10 @@ This document outlines the phased development plan for the Top-Down 3D Endless S
     *   [x] Implement basic enemy AI: move towards the player
     *   [x] Implement basic enemy melee attack
     *   [x] Implement enemy spawning system (simple waves)
-*   [ ] **Step 1.4: Map Generation (Basic)**
+*   [x] **Step 1.4: Map Generation (Basic)**
     *   **Step Outcome:** A foundational system for map display, with an initial concept for how endlessness will be achieved.
-    *   [ ] Implement a simple, fixed-size playable area
-    *   [ ] Design a strategy for endless map illusion (e.g., tile-based scrolling or procedural generation of chunks around the player)
+    *   [x] Implement a simple, fixed-size playable area
+    *   [x] Design a strategy for endless map illusion (e.g., tile-based scrolling or procedural generation of chunks around the player)
 *   [ ] **Step 1.5: Core Gameplay Loop**
     *   **Step Outcome:** The fundamental play cycle is in place: player can damage/defeat enemies, enemies can damage/defeat player, and a basic game over condition exists.
     *   [ ] Implement player health and damage system

@@ -49,6 +49,10 @@ let enemiesSpawnedThisWave = 0;
 let timeSinceLastWaveEnd = 0;
 let waveInProgress = false;
 
+// Playable Area Configuration (Step 1)
+const PLAY_AREA_HALF_X = 50;
+const PLAY_AREA_HALF_Z = 50;
+
 
 // Input Handler Class
 class InputHandler {
@@ -199,9 +203,13 @@ function spawnEnemy() {
     const angle = Math.random() * Math.PI * 2;
     const radius = SPAWN_RADIUS_MIN + Math.random() * (SPAWN_RADIUS_MAX - SPAWN_RADIUS_MIN);
 
-    const spawnX = player.position.x + radius * Math.cos(angle);
-    const spawnZ = player.position.z + radius * Math.sin(angle);
+    let spawnX = player.position.x + radius * Math.cos(angle); // (Step 3)
+    let spawnZ = player.position.z + radius * Math.sin(angle); // (Step 3)
     const spawnY = enemySize / 2;
+
+    // Clamp spawn position to playable area (Step 3)
+    spawnX = Math.max(-PLAY_AREA_HALF_X + enemySize/2, Math.min(PLAY_AREA_HALF_X - enemySize/2, spawnX));
+    spawnZ = Math.max(-PLAY_AREA_HALF_Z + enemySize/2, Math.min(PLAY_AREA_HALF_Z - enemySize/2, spawnZ));
 
     enemy.position.set(spawnX, spawnY, spawnZ);
 
@@ -364,6 +372,11 @@ function animate() {
             player.position.z += moveVector.y * PLAYER_MOVEMENT_SPEED * deltaTime;
         }
 
+        // Clamp player position to playable area (Step 2)
+        player.position.x = Math.max(-PLAY_AREA_HALF_X, Math.min(PLAY_AREA_HALF_X, player.position.x));
+        player.position.z = Math.max(-PLAY_AREA_HALF_Z, Math.min(PLAY_AREA_HALF_Z, player.position.z));
+
+
         playerLastShotTime += deltaTime;
         if (playerLastShotTime >= PLAYER_FIRE_RATE) {
             fireProjectile();
@@ -374,25 +387,20 @@ function animate() {
     // Enemy AI & Movement
     if (player) {
         for (let i = enemies.length - 1; i >= 0; i--) {
-            const currentEnemy = enemies[i]; // Renamed 'enemy' to 'currentEnemy' for clarity in inner loop
+            const currentEnemy = enemies[i];
             if (!currentEnemy) continue;
 
-            // Calculate direction from enemy to player (Primary Goal)
             const directionToPlayer = new THREE.Vector3();
             directionToPlayer.subVectors(player.position, currentEnemy.position);
-            const distanceToPlayer = directionToPlayer.length(); // Calculate distance for melee check later
+            const distanceToPlayer = directionToPlayer.length();
 
-            // --- Separation Logic Start ---
             const separationVector = new THREE.Vector3(0, 0, 0);
             let neighborsCount = 0;
             for (let j = 0; j < enemies.length; j++) {
-                if (i === j) continue; // Don't compare with self
-
+                if (i === j) continue;
                 const otherEnemy = enemies[j];
                 if (!otherEnemy) continue;
-
                 const distanceToOther = currentEnemy.position.distanceTo(otherEnemy.position);
-
                 if (distanceToOther > 0 && distanceToOther < MIN_ENEMY_SEPARATION_DISTANCE) {
                     const fleeVector = new THREE.Vector3();
                     fleeVector.subVectors(currentEnemy.position, otherEnemy.position);
@@ -401,28 +409,20 @@ function animate() {
                     neighborsCount++;
                 }
             }
-
             if (neighborsCount > 0) {
                 separationVector.divideScalar(neighborsCount);
             }
-            // --- Separation Logic End ---
 
-            // Combine player-seeking and separation
             const combinedDirection = new THREE.Vector3();
-            if (distanceToPlayer > 0.001) { // Only normalize if not already at player's pos
+            if (distanceToPlayer > 0.001) {
                 combinedDirection.copy(directionToPlayer).normalize();
             }
-
-
             if (separationVector.lengthSq() > 0) {
                 combinedDirection.add(separationVector.multiplyScalar(ENEMY_SEPARATION_FORCE_STRENGTH));
             }
 
-            // Movement
             if (combinedDirection.lengthSq() > 0.001) {
-                combinedDirection.normalize(); // Normalize the final combined direction
-
-                // Only move if not too close to player (unless separation is pushing it)
+                combinedDirection.normalize();
                 if (distanceToPlayer > ENEMY_MELEE_RANGE * 0.8 || separationVector.lengthSq() > 0) {
                     const moveDistance = ENEMY_SPEED * deltaTime;
                     currentEnemy.position.x += combinedDirection.x * moveDistance;
@@ -430,18 +430,15 @@ function animate() {
                 }
             }
 
-            // Keep enemy on the ground
             const enemyHeight = currentEnemy.geometry.parameters.height || PLAYER_HEIGHT;
             currentEnemy.position.y = enemyHeight / 2;
 
-            // Update enemy's bounding box after moving
             if (currentEnemy.boundingBox) {
                 currentEnemy.boundingBox.setFromObject(currentEnemy);
             } else {
                 currentEnemy.boundingBox = new THREE.Box3().setFromObject(currentEnemy);
             }
 
-            // Enemy Melee Attack Logic
             if (currentEnemy.lastAttackTime !== undefined) {
                 currentEnemy.lastAttackTime += deltaTime;
                 if (distanceToPlayer <= ENEMY_MELEE_RANGE) {
@@ -489,8 +486,9 @@ function animate() {
             continue;
         }
 
-        const maxDistance = 50;
-        if (projectile.position.length() > maxDistance) {
+        // Check for out of bounds (revised) (Step 4)
+        if (projectile.position.x < -PLAY_AREA_HALF_X || projectile.position.x > PLAY_AREA_HALF_X ||
+            projectile.position.z < -PLAY_AREA_HALF_Z || projectile.position.z > PLAY_AREA_HALF_Z) {
             returnProjectile(projectile);
         }
     }
