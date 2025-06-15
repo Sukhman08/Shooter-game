@@ -23,6 +23,10 @@ let projectileGeometry, projectileMaterial;
 const PLAYER_FIRE_RATE = 0.25; // Seconds between shots (4 shots per second)
 let playerLastShotTime = 0;    // Time since player last fired
 
+// Dummy Enemy Variable
+let dummyEnemy;
+let dummyEnemyBoundingBox;
+
 
 // Input Handler Class
 class InputHandler {
@@ -210,6 +214,15 @@ function init() {
     scene.add(player);
     player.velocityY = 0;
 
+    // Dummy Enemy Setup
+    const dummyEnemySize = 2;
+    const dummyEnemyGeometry = new THREE.BoxGeometry(dummyEnemySize, dummyEnemySize, dummyEnemySize);
+    const dummyEnemyMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+    dummyEnemy = new THREE.Mesh(dummyEnemyGeometry, dummyEnemyMaterial);
+    dummyEnemy.position.set(0, dummyEnemySize / 2, -15);
+    scene.add(dummyEnemy);
+    dummyEnemyBoundingBox = new THREE.Box3().setFromObject(dummyEnemy);
+
     const planeGeo = new THREE.PlaneGeometry(100, 100);
     const planeMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
     planeMat.color.set(0xcccccc);
@@ -234,7 +247,7 @@ function init() {
     groundPlane.position.y = 0;
     scene.add(groundPlane);
 
-    console.log('Projectile system base initialized.');
+    console.log('Dummy enemy and bounding box initialized.');
 }
 
 // Game Loop
@@ -279,31 +292,35 @@ function animate() {
         }
     }
 
-    // --- Projectile Movement & Lifetime ---
-    // Iterate backwards for safe removal from array while iterating
+    // Projectile Movement & Lifetime
     for (let i = projectiles.length - 1; i >= 0; i--) {
         const projectile = projectiles[i];
-
-        // Check if projectile or projectile.velocity is undefined before accessing properties
         if (!projectile || !projectile.velocity) {
-            // console.warn("Skipping undefined projectile or projectile with no velocity at index:", i);
-            // Optionally remove it here if it's problematic:
-            // returnProjectile(projectile);
-            continue; // Skip to next projectile
+            continue;
         }
-
-        // Update position based on velocity
         projectile.position.x += projectile.velocity.x * deltaTime;
         projectile.position.y += projectile.velocity.y * deltaTime;
         projectile.position.z += projectile.velocity.z * deltaTime;
 
-        // Check for out of bounds (simple distance check from origin for now)
-        const maxDistance = 50; // Example maximum distance from origin
+        // --- Projectile-Enemy Collision Detection ---
+        if (dummyEnemy && projectile && dummyEnemyBoundingBox) {
+            const projectileBox = new THREE.Box3().setFromCenterAndSize(
+                projectile.position,
+                new THREE.Vector3(PROJECTILE_RADIUS * 2, PROJECTILE_RADIUS * 2, PROJECTILE_RADIUS * 2)
+            );
+
+            if (projectileBox.intersectsBox(dummyEnemyBoundingBox)) {
+                console.log("Projectile hit dummy enemy!"); // Updated log message
+                returnProjectile(projectile); // Despawn projectile
+            }
+        }
+        // --- End Projectile-Enemy Collision Detection ---
+
+        const maxDistance = 50;
         if (projectile.position.length() > maxDistance) {
-            returnProjectile(projectile); // Remove from scene, return to pool
+            returnProjectile(projectile);
         }
     }
-    // --- End Projectile Movement & Lifetime ---
 
     // Camera Following Logic
     if (player && camera) {
