@@ -17,12 +17,12 @@ This document outlines the phased development plan for the Top-Down 3D Endless S
     *   [x] Implement player weapon and auto-firing mechanism
     *   [x] Basic projectile implementation (visuals and collision)
     *   [x] Implement 3D Perspective Camera, Player Follow & Virtual Joystick Controls
-*   [ ] **Step 1.3: Enemy Implementation (Basic)**
-    *   **Step Outcome:** A basic enemy unit can spawn, move towards the player, and perform a melee attack.
+*   [x] **Step 1.3: Enemy Implementation (Basic)**
+    *   **Step Outcome:** Basic enemy units spawn in simple waves, move towards the player, and perform melee attacks.
     *   [x] Create basic enemy model (placeholder)
     *   [x] Implement basic enemy AI: move towards the player
     *   [x] Implement basic enemy melee attack
-    *   [ ] Implement enemy spawning system (simple waves)
+    *   [x] Implement enemy spawning system (simple waves)
 *   [ ] **Step 1.4: Map Generation (Basic)**
     *   **Step Outcome:** A foundational system for map display, with an initial concept for how endlessness will be achieved.
     *   [ ] Implement a simple, fixed-size playable area

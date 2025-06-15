@@ -33,6 +33,19 @@ const ENEMY_SPEED = 2;
 const ENEMY_MELEE_RANGE = 2.5;
 const ENEMY_MELEE_DAMAGE = 10;
 const ENEMY_ATTACK_COOLDOWN = 1.5; // Seconds between attacks
+let enemyGeometry, enemyMaterial;
+
+// Wave System Configuration
+const INITIAL_ENEMIES_PER_WAVE = 3;
+const TIME_BETWEEN_WAVES = 5.0; // Seconds
+const SPAWN_RADIUS_MIN = 20;
+const SPAWN_RADIUS_MAX = 30;
+
+let enemiesPerWave = INITIAL_ENEMIES_PER_WAVE;
+let currentWaveNumber = 0;
+let enemiesSpawnedThisWave = 0;
+let timeSinceLastWaveEnd = 0;
+let waveInProgress = false;
 
 
 // Input Handler Class
@@ -148,6 +161,47 @@ function fireProjectile() {
     projectiles.push(projectile);
 }
 
+// Enemy Spawning Function
+function spawnEnemy() {
+    if (!player) return;
+    if (!enemyGeometry || !enemyMaterial) {
+        console.error("Enemy base geometry/material not initialized for spawning!");
+        return;
+    }
+
+    const enemy = new THREE.Mesh(enemyGeometry, enemyMaterial);
+    const enemySize = enemy.geometry.parameters.height || PLAYER_HEIGHT;
+
+    const angle = Math.random() * Math.PI * 2;
+    const radius = SPAWN_RADIUS_MIN + Math.random() * (SPAWN_RADIUS_MAX - SPAWN_RADIUS_MIN);
+
+    const spawnX = player.position.x + radius * Math.cos(angle);
+    const spawnZ = player.position.z + radius * Math.sin(angle);
+    const spawnY = enemySize / 2;
+
+    enemy.position.set(spawnX, spawnY, spawnZ);
+
+    enemy.boundingBox = new THREE.Box3().setFromObject(enemy);
+    enemy.lastAttackTime = ENEMY_ATTACK_COOLDOWN;
+
+    scene.add(enemy);
+    enemies.push(enemy);
+}
+
+// Wave Management Function
+function startNewWave() {
+    currentWaveNumber++;
+    enemiesSpawnedThisWave = 0;
+    waveInProgress = true;
+
+    console.log(`Starting Wave ${currentWaveNumber} with ${enemiesPerWave} enemies.`);
+
+    for (let i = 0; i < enemiesPerWave; i++) {
+        spawnEnemy();
+        enemiesSpawnedThisWave++;
+    }
+}
+
 
 // Initialize NippleJS Joystick
 const joystickContainer = document.getElementById('joystick-container');
@@ -180,6 +234,10 @@ function init() {
 
     projectileGeometry = new THREE.SphereGeometry(PROJECTILE_RADIUS, 8, 8);
     projectileMaterial = new THREE.MeshBasicMaterial({ color: PROJECTILE_COLOR });
+
+    const enemySizeConst = 2;
+    enemyGeometry = new THREE.BoxGeometry(enemySizeConst, enemySizeConst, enemySizeConst);
+    enemyMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000 });
 
     for (let i = 0; i < MAX_PROJECTILES / 2; i++) {
         let p = new THREE.Mesh(projectileGeometry, projectileMaterial);
@@ -221,16 +279,7 @@ function init() {
     scene.add(player);
     player.velocityY = 0;
 
-    const enemySize = 2;
-    const enemyGeometry = new THREE.BoxGeometry(enemySize, enemySize, enemySize);
-    const enemyMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000 });
-
-    const firstEnemy = new THREE.Mesh(enemyGeometry, enemyMaterial);
-    firstEnemy.position.set(0, enemySize / 2, -15);
-    scene.add(firstEnemy);
-    firstEnemy.boundingBox = new THREE.Box3().setFromObject(firstEnemy);
-    firstEnemy.lastAttackTime = ENEMY_ATTACK_COOLDOWN;
-    enemies.push(firstEnemy);
+    console.log('Initial enemy creation removed, wave system will handle spawning.');
 
 
     const planeGeo = new THREE.PlaneGeometry(100, 100);
@@ -257,7 +306,8 @@ function init() {
     groundPlane.position.y = 0;
     scene.add(groundPlane);
 
-    console.log('Enemies array initialized with one enemy.');
+    // Start the first wave
+    startNewWave(); // Call to start the game with the first wave
 }
 
 // Game Loop
@@ -272,7 +322,6 @@ function animate() {
 
     // Player related logic
     if (player && groundPlane) {
-        // Gravity
         player.velocityY -= GRAVITY * deltaTime;
         player.position.y += player.velocityY * deltaTime;
         if (player.position.y - PLAYER_HEIGHT / 2 < groundPlane.position.y) {
@@ -280,7 +329,6 @@ function animate() {
             player.velocityY = 0;
         }
 
-        // Player Movement (X/Z)
         let moveX = 0;
         let moveZ = 0;
         if (inputHandler.isKeyPressed('w') || inputHandler.isKeyPressed('arrowup')) moveZ -= 1;
@@ -294,7 +342,6 @@ function animate() {
             player.position.z += moveVector.y * PLAYER_MOVEMENT_SPEED * deltaTime;
         }
 
-        // Auto-Firing Logic
         playerLastShotTime += deltaTime;
         if (playerLastShotTime >= PLAYER_FIRE_RATE) {
             fireProjectile();
@@ -302,31 +349,25 @@ function animate() {
         }
     }
 
-    // --- Enemy AI & Movement ---
+    // Enemy AI & Movement
     if (player) {
         for (let i = enemies.length - 1; i >= 0; i--) {
             const enemy = enemies[i];
-
             if (!enemy) continue;
 
-            // Enemy Movement
             const direction = new THREE.Vector3();
             direction.subVectors(player.position, enemy.position);
-            const distanceToPlayer = direction.length(); // Calculate distance before normalizing
+            const distanceToPlayer = direction.length();
 
-            if (distanceToPlayer > 0.001) { // Check if not already at player's position
+            if (distanceToPlayer > 0.001) {
                 direction.normalize();
-
-                // Only move if not in melee range (or some other stopping distance)
-                if (distanceToPlayer > ENEMY_MELEE_RANGE * 0.8) { // Move if further than 80% of melee range
+                if (distanceToPlayer > ENEMY_MELEE_RANGE * 0.8) {
                     const moveDistance = ENEMY_SPEED * deltaTime;
                     enemy.position.x += direction.x * moveDistance;
                     enemy.position.z += direction.z * moveDistance;
                 }
-
                 const enemyHeight = enemy.geometry.parameters.height || PLAYER_HEIGHT;
                 enemy.position.y = enemyHeight / 2;
-
                 if (enemy.boundingBox) {
                     enemy.boundingBox.setFromObject(enemy);
                 } else {
@@ -334,29 +375,22 @@ function animate() {
                 }
             }
 
-            // --- Enemy Melee Attack Logic --- (Step 2)
             if (enemy.lastAttackTime !== undefined) {
                 enemy.lastAttackTime += deltaTime;
-
                 if (distanceToPlayer <= ENEMY_MELEE_RANGE) {
                     if (enemy.lastAttackTime >= ENEMY_ATTACK_COOLDOWN) {
                         playerHealth -= ENEMY_MELEE_DAMAGE;
                         enemy.lastAttackTime = 0;
-
                         console.log(`Enemy ${i} attacked player! Player health: ${playerHealth}`);
-
                         if (playerHealth <= 0) {
                             playerHealth = 0;
                             console.log("Player defeated! Game Over.");
-                            // alert("Game Over! Player defeated.");
                         }
                     }
                 }
             }
-            // --- End Enemy Melee Attack Logic ---
         }
     }
-    // --- End Enemy AI & Movement ---
 
     // Projectile Movement & Lifetime
     for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -393,6 +427,22 @@ function animate() {
             returnProjectile(projectile);
         }
     }
+
+    // --- Wave Management --- (Step 2)
+    if (waveInProgress && enemies.length === 0) {
+        waveInProgress = false;
+        timeSinceLastWaveEnd = 0;
+        console.log(`Wave ${currentWaveNumber} cleared!`);
+        enemiesPerWave = INITIAL_ENEMIES_PER_WAVE + Math.floor(currentWaveNumber / 2);
+    }
+
+    if (!waveInProgress) {
+        timeSinceLastWaveEnd += deltaTime;
+        if (timeSinceLastWaveEnd >= TIME_BETWEEN_WAVES) {
+            startNewWave();
+        }
+    }
+    // --- End Wave Management ---
 
     // Camera Following Logic
     if (player && camera) {
