@@ -21,7 +21,7 @@ This document outlines the phased development plan for the Top-Down 3D Endless S
     *   **Step Outcome:** A basic enemy unit can spawn, move towards the player, and perform a melee attack.
     *   [x] Create basic enemy model (placeholder)
     *   [x] Implement basic enemy AI: move towards the player
-    *   [ ] Implement basic enemy melee attack
+    *   [x] Implement basic enemy melee attack
     *   [ ] Implement enemy spawning system (simple waves)
 *   [ ] **Step 1.4: Map Generation (Basic)**
     *   **Step Outcome:** A foundational system for map display, with an initial concept for how endlessness will be achieved.

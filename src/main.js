@@ -9,6 +9,10 @@ const GRAVITY = 20;
 const PLAYER_HEIGHT = 2; // Height of the player cube
 const cameraOffset = new THREE.Vector3(0, 12, 8); // Offset from player
 
+// Player Health
+const MAX_PLAYER_HEALTH = 100;
+let playerHealth = MAX_PLAYER_HEALTH;
+
 // Projectile Constants and Arrays
 const PROJECTILE_SPEED = 20;
 const PROJECTILE_RADIUS = 0.2;
@@ -26,6 +30,9 @@ let playerLastShotTime = 0;    // Time since player last fired
 // Enemy Variables
 let enemies = []; // Array to hold active enemies
 const ENEMY_SPEED = 2;
+const ENEMY_MELEE_RANGE = 2.5;
+const ENEMY_MELEE_DAMAGE = 10;
+const ENEMY_ATTACK_COOLDOWN = 1.5; // Seconds between attacks
 
 
 // Input Handler Class
@@ -222,6 +229,7 @@ function init() {
     firstEnemy.position.set(0, enemySize / 2, -15);
     scene.add(firstEnemy);
     firstEnemy.boundingBox = new THREE.Box3().setFromObject(firstEnemy);
+    firstEnemy.lastAttackTime = ENEMY_ATTACK_COOLDOWN;
     enemies.push(firstEnemy);
 
 
@@ -294,27 +302,30 @@ function animate() {
         }
     }
 
-    // --- Enemy AI & Movement --- (Step 2)
+    // --- Enemy AI & Movement ---
     if (player) {
         for (let i = enemies.length - 1; i >= 0; i--) {
             const enemy = enemies[i];
 
             if (!enemy) continue;
 
+            // Enemy Movement
             const direction = new THREE.Vector3();
             direction.subVectors(player.position, enemy.position);
+            const distanceToPlayer = direction.length(); // Calculate distance before normalizing
 
-            if (direction.lengthSq() > 0.001) {
+            if (distanceToPlayer > 0.001) { // Check if not already at player's position
                 direction.normalize();
 
-                const moveDistance = ENEMY_SPEED * deltaTime;
-                enemy.position.x += direction.x * moveDistance;
-                // enemy.position.y += direction.y * moveDistance; // Enemy should not fly
-                enemy.position.z += direction.z * moveDistance;
+                // Only move if not in melee range (or some other stopping distance)
+                if (distanceToPlayer > ENEMY_MELEE_RANGE * 0.8) { // Move if further than 80% of melee range
+                    const moveDistance = ENEMY_SPEED * deltaTime;
+                    enemy.position.x += direction.x * moveDistance;
+                    enemy.position.z += direction.z * moveDistance;
+                }
 
-                const enemyHeight = enemy.geometry.parameters.height || PLAYER_HEIGHT; // Assume same height as player if not defined
+                const enemyHeight = enemy.geometry.parameters.height || PLAYER_HEIGHT;
                 enemy.position.y = enemyHeight / 2;
-
 
                 if (enemy.boundingBox) {
                     enemy.boundingBox.setFromObject(enemy);
@@ -322,6 +333,27 @@ function animate() {
                     enemy.boundingBox = new THREE.Box3().setFromObject(enemy);
                 }
             }
+
+            // --- Enemy Melee Attack Logic --- (Step 2)
+            if (enemy.lastAttackTime !== undefined) {
+                enemy.lastAttackTime += deltaTime;
+
+                if (distanceToPlayer <= ENEMY_MELEE_RANGE) {
+                    if (enemy.lastAttackTime >= ENEMY_ATTACK_COOLDOWN) {
+                        playerHealth -= ENEMY_MELEE_DAMAGE;
+                        enemy.lastAttackTime = 0;
+
+                        console.log(`Enemy ${i} attacked player! Player health: ${playerHealth}`);
+
+                        if (playerHealth <= 0) {
+                            playerHealth = 0;
+                            console.log("Player defeated! Game Over.");
+                            // alert("Game Over! Player defeated.");
+                        }
+                    }
+                }
+            }
+            // --- End Enemy Melee Attack Logic ---
         }
     }
     // --- End Enemy AI & Movement ---
