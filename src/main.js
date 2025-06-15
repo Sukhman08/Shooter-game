@@ -23,9 +23,8 @@ let projectileGeometry, projectileMaterial;
 const PLAYER_FIRE_RATE = 0.25; // Seconds between shots (4 shots per second)
 let playerLastShotTime = 0;    // Time since player last fired
 
-// Dummy Enemy Variable
-let dummyEnemy;
-let dummyEnemyBoundingBox;
+// Enemy Variables (Step 1 & 4)
+let enemies = []; // Array to hold active enemies
 
 
 // Input Handler Class
@@ -214,14 +213,17 @@ function init() {
     scene.add(player);
     player.velocityY = 0;
 
-    // Dummy Enemy Setup
-    const dummyEnemySize = 2;
-    const dummyEnemyGeometry = new THREE.BoxGeometry(dummyEnemySize, dummyEnemySize, dummyEnemySize);
-    const dummyEnemyMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000 });
-    dummyEnemy = new THREE.Mesh(dummyEnemyGeometry, dummyEnemyMaterial);
-    dummyEnemy.position.set(0, dummyEnemySize / 2, -15);
-    scene.add(dummyEnemy);
-    dummyEnemyBoundingBox = new THREE.Box3().setFromObject(dummyEnemy);
+    // Enemy Setup (Step 2)
+    const enemySize = 2;
+    const enemyGeometry = new THREE.BoxGeometry(enemySize, enemySize, enemySize);
+    const enemyMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+
+    const firstEnemy = new THREE.Mesh(enemyGeometry, enemyMaterial);
+    firstEnemy.position.set(0, enemySize / 2, -15);
+    scene.add(firstEnemy);
+    firstEnemy.boundingBox = new THREE.Box3().setFromObject(firstEnemy);
+    enemies.push(firstEnemy);
+
 
     const planeGeo = new THREE.PlaneGeometry(100, 100);
     const planeMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
@@ -247,7 +249,7 @@ function init() {
     groundPlane.position.y = 0;
     scene.add(groundPlane);
 
-    console.log('Dummy enemy and bounding box initialized.');
+    console.log('Enemies array initialized with one enemy.');
 }
 
 // Game Loop
@@ -302,19 +304,29 @@ function animate() {
         projectile.position.y += projectile.velocity.y * deltaTime;
         projectile.position.z += projectile.velocity.z * deltaTime;
 
-        // --- Projectile-Enemy Collision Detection ---
-        if (dummyEnemy && projectile && dummyEnemyBoundingBox) {
-            const projectileBox = new THREE.Box3().setFromCenterAndSize(
-                projectile.position,
-                new THREE.Vector3(PROJECTILE_RADIUS * 2, PROJECTILE_RADIUS * 2, PROJECTILE_RADIUS * 2)
-            );
+        // --- Projectile-Enemy Collision Detection (Step 3) ---
+        const projectileBox = new THREE.Box3().setFromCenterAndSize(
+            projectile.position,
+            new THREE.Vector3(PROJECTILE_RADIUS * 2, PROJECTILE_RADIUS * 2, PROJECTILE_RADIUS * 2)
+        );
 
-            if (projectileBox.intersectsBox(dummyEnemyBoundingBox)) {
-                console.log("Projectile hit dummy enemy!"); // Updated log message
-                returnProjectile(projectile); // Despawn projectile
+        for (let j = enemies.length - 1; j >= 0; j--) {
+            const enemy = enemies[j];
+            if (enemy && projectile) { // projectile check is a bit redundant here due to outer loop
+                if (enemy.boundingBox && projectileBox.intersectsBox(enemy.boundingBox)) {
+                    console.log("Projectile hit enemy!");
+                    returnProjectile(projectile);
+                    // TODO: Handle enemy death/damage here later
+                    break; // Projectile can only hit one enemy per frame
+                }
             }
         }
         // --- End Projectile-Enemy Collision Detection ---
+
+        // Check if projectile still exists (it might have been returned by collision)
+        if (!projectiles.includes(projectile)) {
+            continue; // Skip to next projectile if this one was removed
+        }
 
         const maxDistance = 50;
         if (projectile.position.length() > maxDistance) {
