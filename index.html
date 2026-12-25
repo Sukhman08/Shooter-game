@@ -2,14 +2,385 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Top-Down 3D Endless Shooter</title>
     <style>
-        body { margin: 0; overflow: hidden; background-color: #000; }
-        canvas { display: block; }
-        /* Old #onScreenControls and .control-button CSS removed */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #181c22;
+            color: #f1f5f9;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* Damage edge vignette */
+        #damage-flash {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 15;
+            opacity: 0;
+            background: radial-gradient(circle at center, transparent 52%, rgba(239, 68, 68, 0.55) 100%);
+            transition: opacity 0.14s ease-out;
+        }
+
+        #damage-flash.is-active {
+            opacity: 1;
+        }
+
+        /* HUD */
+        #hud {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 14px 18px;
+        }
+
+        .hud-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .hud-panel {
+            background: rgba(15, 23, 42, 0.68);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 10px;
+            padding: 8px 12px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+        }
+
+        .hud-health {
+            min-width: 148px;
+        }
+
+        .hud-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 10px;
+            margin-bottom: 5px;
+            font-size: 12px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #cbd5e1;
+        }
+
+        #health-text {
+            font-weight: 700;
+            color: #f8fafc;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .health-bar-track {
+            width: clamp(120px, 20vw, 190px);
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            overflow: hidden;
+        }
+
+        #health-bar-fill {
+            width: 100%;
+            height: 100%;
+            border-radius: 999px;
+            background: #22c55e;
+            transition: width 0.12s ease-out, background-color 0.2s ease;
+        }
+
+        .hud-wave {
+            text-align: center;
+            min-width: 126px;
+        }
+
+        #wave-display {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #wave-sub {
+            font-size: 12px;
+            color: #cbd5e1;
+            margin-top: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .hud-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hud-score {
+            text-align: right;
+            min-width: 96px;
+        }
+
+        .hud-score-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #cbd5e1;
+        }
+
+        #score-display {
+            font-size: 19px;
+            font-weight: 700;
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #pause-button {
+            pointer-events: auto;
+            appearance: none;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(15, 23, 42, 0.68);
+            color: #f1f5f9;
+            border-radius: 10px;
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+
+        #pause-button:hover {
+            background: rgba(30, 41, 59, 0.9);
+        }
+
+        #pause-button:active {
+            transform: scale(0.95);
+        }
+
+        #controls-hint {
+            align-self: center;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.56);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 12px;
+            color: #e2e8f0;
+            letter-spacing: 0.01em;
+            transition: opacity 0.8s ease;
+        }
+
+        #controls-hint.is-faded {
+            opacity: 0.25;
+        }
+
+        /* Overlays */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(9, 13, 20, 0.62);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .overlay[hidden] {
+            display: none;
+        }
+
+        .overlay-card {
+            width: min(360px, 100%);
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 16px;
+            padding: 26px 24px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .overlay-title {
+            margin: 0 0 8px;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+        }
+
+        .overlay-subtitle {
+            margin: 0 0 18px;
+            font-size: 14px;
+            color: #cbd5e1;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 10px 6px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-top: 2px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            appearance: none;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s ease, filter 0.15s ease, background-color 0.15s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: #22c55e;
+            color: #052e16;
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.08);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.12);
+            color: #f1f5f9;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .overlay-hint {
+            margin: 14px 0 0;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        /* Touch joystick */
+        #joystick-container {
+            position: fixed;
+            bottom: 26px;
+            left: 26px;
+            width: 144px;
+            height: 144px;
+            z-index: 30;
+            touch-action: none;
+            opacity: 0.18;
+            transition: opacity 0.2s ease;
+        }
+
+        #joystick-container:hover {
+            opacity: 0.65;
+        }
+
+        #joystick-container.touch-active {
+            opacity: 0.8;
+        }
+
+        @media (hover: none), (pointer: coarse), (max-width: 900px) {
+            #joystick-container {
+                opacity: 0.8;
+            }
+        }
+
+        @media (max-width: 600px) {
+            #hud {
+                padding: 10px 12px;
+            }
+
+            .hud-panel {
+                padding: 6px 9px;
+            }
+
+            .hud-health {
+                min-width: 112px;
+            }
+
+            .hud-wave {
+                min-width: 88px;
+            }
+
+            #wave-display {
+                font-size: 14px;
+            }
+
+            .hud-score {
+                min-width: 68px;
+            }
+
+            #score-display {
+                font-size: 16px;
+            }
+
+            #controls-hint {
+                display: none;
+            }
+
+            #joystick-container {
+                bottom: 16px;
+                left: 16px;
+                width: 128px;
+                height: 128px;
+            }
+        }
     </style>
-    <script src="/lib/nipplejs.min.js"></script>
+    <script src="lib/nipplejs.min.js"></script>
     <script async src="https://ga.jspm.io/npm:es-module-shims@1.8.0/dist/es-module-shims.js"></script>
     <script type="importmap">
     {
@@ -22,10 +393,76 @@
 </head>
 <body>
     <canvas id="game-canvas"></canvas>
-    <!-- Joystick Container Added -->
-    <div id="joystick-container" style="position: fixed; bottom: 30px; left: 30px; width: 150px; height: 150px; z-index: 100; opacity: 0.7;">
-        <!-- Joystick will be rendered here by nipplejs -->
+    <div id="damage-flash" aria-hidden="true"></div>
+
+    <div id="hud" aria-live="polite">
+        <div class="hud-top">
+            <div class="hud-panel hud-health">
+                <div class="hud-label-row">
+                    <span>HP</span>
+                    <span id="health-text">100 / 100</span>
+                </div>
+                <div class="health-bar-track" role="progressbar" aria-label="Player health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="health-bar">
+                    <div id="health-bar-fill"></div>
+                </div>
+            </div>
+
+            <div class="hud-panel hud-wave">
+                <div id="wave-display">Wave 1</div>
+                <div id="wave-sub">3 remaining</div>
+            </div>
+
+            <div class="hud-right">
+                <div class="hud-panel hud-score">
+                    <div class="hud-score-label">Score</div>
+                    <div id="score-display">0</div>
+                </div>
+                <button id="pause-button" type="button" aria-label="Pause game" title="Pause (P / Esc)">&#10074;&#10074;</button>
+            </div>
+        </div>
+
+        <div id="controls-hint">WASD / Arrows to move &bull; Auto-aim fire &bull; P / Esc to pause</div>
     </div>
+
+    <div id="pause-overlay" class="overlay" hidden>
+        <div class="overlay-card">
+            <h2 class="overlay-title">Paused</h2>
+            <p class="overlay-subtitle">WASD / Arrows to move &bull; Auto-aim fire</p>
+            <div class="btn-row">
+                <button id="resume-button" class="btn btn-primary" type="button">Resume</button>
+                <button id="pause-restart-button" class="btn btn-secondary" type="button">Restart</button>
+            </div>
+            <p class="overlay-hint">Press P or Esc to resume</p>
+        </div>
+    </div>
+
+    <div id="gameover-overlay" class="overlay" hidden>
+        <div class="overlay-card">
+            <h2 class="overlay-title">Game Over</h2>
+            <p class="overlay-subtitle">You were overrun by the horde.</p>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div id="final-score" class="stat-value">0</div>
+                    <div class="stat-label">Score</div>
+                </div>
+                <div class="stat-box">
+                    <div id="final-wave" class="stat-value">1</div>
+                    <div class="stat-label">Wave</div>
+                </div>
+                <div class="stat-box">
+                    <div id="final-defeated" class="stat-value">0</div>
+                    <div class="stat-label">Defeated</div>
+                </div>
+            </div>
+            <div class="btn-row">
+                <button id="restart-button" class="btn btn-primary" type="button">Restart</button>
+            </div>
+            <p class="overlay-hint">Press R or Enter to play again</p>
+        </div>
+    </div>
+
+    <div id="joystick-container" aria-label="Movement joystick"></div>
+
     <script type="module" src="src/main.js"></script>
 </body>
 </html>

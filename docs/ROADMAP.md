@@ -27,12 +27,12 @@ This document outlines the phased development plan for the Top-Down 3D Endless S
     *   **Step Outcome:** A foundational system for map display, with an initial concept for how endlessness will be achieved.
     *   [x] Implement a simple, fixed-size playable area
     *   [x] Design a strategy for endless map illusion (e.g., tile-based scrolling or procedural generation of chunks around the player)
-*   [ ] **Step 1.5: Core Gameplay Loop**
+*   [x] **Step 1.5: Core Gameplay Loop**
     *   **Step Outcome:** The fundamental play cycle is in place: player can damage/defeat enemies, enemies can damage/defeat player, and a basic game over condition exists.
-    *   [ ] Implement player health and damage system
-    *   [ ] Implement enemy health and damage system
-    *   [ ] Basic game over condition (player death)
-    *   [ ] Score tracking (e.g., enemies killed)
+    *   [x] Implement player health and damage system
+    *   [x] Implement enemy health and damage system
+    *   [x] Basic game over condition (player death, pause menu, and clean restart)
+    *   [x] Score tracking (e.g., enemies killed) and minimal HUD overlay
 
 ## Phase 2: Expanding Gameplay Features
 **Phase Goal:** Enhanced gameplay with a truly endless map, diverse enemies, collectible abilities/upgrades, and a dynamic difficulty system.
