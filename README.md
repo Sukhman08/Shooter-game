@@ -32,3 +32,7 @@ Then open <http://localhost:8000> in your browser. All local paths (`src/main.js
 
 - This is a lightweight prototype built with placeholder primitives (cubes and spheres), no bundler or build step, and Three.js `0.160.0` loaded via CDN import map (with `nipplejs` vendored locally under `lib/`).
 - Design notes, roadmap, technical details, and testing notes live in [`docs/`](docs/README.md).
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
